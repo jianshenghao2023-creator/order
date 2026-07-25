@@ -1,0 +1,39 @@
+name: Publish static site to gh-pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "**"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Publish site to gh-pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan gh-pages-deploy
+          git rm -rf .
+          git checkout main -- .
+          rm -rf .gitignore .openai dist app public server node_modules __pycache__
+          find . -name "__pycache__" -type d -prune -exec rm -rf {} +
+          git add index.html styles.css app.js orders-data.json data manifest.webmanifest icon.svg sw.js README.md .nojekyll
+          git commit -m "Publish static site"
+          git push --force origin gh-pages-deploy:gh-pages

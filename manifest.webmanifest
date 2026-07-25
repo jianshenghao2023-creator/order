@@ -1,0 +1,18 @@
+{
+  "name": "中国船厂接单查询",
+  "short_name": "船厂订单",
+  "description": "通过手机网页查询中国船厂接单信息、集团归属、船型和主要设备配置。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#f5f7fb",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

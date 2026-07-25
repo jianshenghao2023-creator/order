@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7fb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="船厂订单查询">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>中国船厂接单查询</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <p class="eyebrow">Newbuilding Orders</p>
+        <h1>中国船厂接单查询</h1>
+        <p id="metaLine" class="meta-line">正在读取数据</p>
+      </div>
+        <span id="storageBadge" class="status-badge">同步中</span>
+    </div>
+
+    <label class="search-box" for="searchInput">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m16.5 16.5 4 4"></path>
+      </svg>
+      <input id="searchInput" type="search" inputmode="search" autocomplete="off" placeholder="搜集团、船厂、船东、船型、规格">
+      <button id="clearSearch" class="icon-button" type="button" aria-label="清空搜索">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M18 6 6 18"></path>
+          <path d="m6 6 12 12"></path>
+        </svg>
+      </button>
+    </label>
+
+    <div class="quick-filters" aria-label="常用筛选">
+      <button class="chip active" data-quick="all" type="button">全部</button>
+      <button class="chip" data-quick="重点集团" type="button">重点集团</button>
+      <button class="chip" data-quick="CSSC集团" type="button">CSSC</button>
+      <button class="chip" data-quick="招商工业" type="button">招商</button>
+      <button class="chip" data-quick="中远海运重工" type="button">中远</button>
+      <button class="chip" data-quick="气体运输船" type="button">气体船</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="summary-strip" aria-label="当前结果概览">
+      <div>
+        <span id="statOrders">0</span>
+        <small id="statOrdersLabel">订单项</small>
+      </div>
+      <div>
+        <span id="statVessels">0</span>
+        <small id="statVesselsLabel">含备选艘数</small>
+      </div>
+      <div>
+        <span id="statYards">0</span>
+        <small id="statYardsLabel">单厂</small>
+      </div>
+    </section>
+
+    <section class="panel import-panel" id="importPanel">
+      <div>
+        <strong id="importTitle">在线数据</strong>
+        <span id="importHint">打开页面后会自动同步，也可手动导入 JSON。</span>
+      </div>
+      <div class="import-actions">
+        <label class="secondary-button" for="dataFileInput">导入</label>
+        <button id="clearData" class="ghost-button" type="button">清除本机缓存</button>
+      </div>
+      <input id="dataFileInput" type="file" accept=".json,application/json">
+    </section>
+
+    <nav class="controls" aria-label="查询控制">
+      <div class="segmented" role="tablist">
+        <button class="segment active" type="button" data-view="orders" role="tab" aria-selected="true">订单</button>
+        <button class="segment" type="button" data-view="yards" role="tab" aria-selected="false">单厂</button>
+        <button class="segment" type="button" data-view="groups" role="tab" aria-selected="false">集团</button>
+      </div>
+      <div class="filters">
+        <select id="groupFilter" aria-label="集团筛选">
+          <option value="">全部集团</option>
+        </select>
+        <select id="typeFilter" aria-label="船型筛选">
+          <option value="">全部船型</option>
+        </select>
+        <select id="equipmentFilter" aria-label="核对状态筛选">
+          <option value="">全部核对状态</option>
+        </select>
+      </div>
+    </nav>
+
+    <section class="result-head">
+      <strong id="resultCount">0 条</strong>
+      <span id="versionLine"></span>
+    </section>
+
+    <section id="results" class="results" aria-live="polite"></section>
+  </main>
+
+  <template id="emptyTemplate">
+    <div class="empty-state">
+      <strong>没有匹配结果</strong>
+      <span>可以尝试组合关键词，例如“恒力 VLCC 脱硫塔”或“招商 威海 滚装”。</span>
+    </div>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
