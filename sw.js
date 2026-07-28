@@ -1,4 +1,4 @@
-const CACHE_NAME = "shipyard-orders-2023-v2";
+const CACHE_NAME = "cssc-orders-final-enhanced-v1";
 const STATIC_ASSETS = [
   "./",
   "styles.css",

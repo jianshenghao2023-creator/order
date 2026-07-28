@@ -1,7 +1,7 @@
 {
-  "name": "中国船厂接单查询",
-  "short_name": "船厂订单",
-  "description": "通过手机网页查询中国船厂接单信息、集团归属、船型和主要设备配置。",
+  "name": "CSSC集团船厂订单查询",
+  "short_name": "CSSC订单",
+  "description": "通过手机网页查询CSSC集团船厂接单信息、船型、船东和主要技术参数。",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
