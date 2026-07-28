@@ -1,0 +1,18 @@
+{
+  "name": "CSSC集团船厂订单查询",
+  "short_name": "CSSC订单",
+  "description": "通过手机网页查询CSSC集团船厂接单信息、船型、船东和主要技术参数。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#f5f7fb",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

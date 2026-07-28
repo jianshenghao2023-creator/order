@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="船厂订单">
+  <rect width="128" height="128" rx="28" fill="#f5f7fb"/>
+  <path d="M24 82h80l-10 19H34L24 82Z" fill="#1f4e78"/>
+  <path d="M39 64h43l10 18H32l7-18Z" fill="#2c6c9f"/>
+  <path d="M45 55h28v9H45z" fill="#ffffff"/>
+  <path d="M82 28v36" stroke="#4f8a5b" stroke-width="8" stroke-linecap="round"/>
+  <path d="M82 32 47 50" stroke="#4f8a5b" stroke-width="7" stroke-linecap="round"/>
+  <path d="M82 33h26" stroke="#4f8a5b" stroke-width="7" stroke-linecap="round"/>
+  <path d="M108 33v18" stroke="#a46a00" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="108" cy="57" r="5" fill="#a46a00"/>
+  <path d="M24 102c10 6 21 6 32 0 10 6 22 6 32 0 6 3 11 4 16 4" stroke="#8bb7d6" stroke-width="5" stroke-linecap="round" fill="none"/>
+</svg>
