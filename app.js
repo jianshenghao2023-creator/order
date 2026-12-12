@@ -29,6 +29,17 @@
     "其他特种船舶",
   ];
 
+  const STATISTICS_CROSSES = {
+    "yard-type": ["yard", "type"],
+    "year-type": ["year", "type"],
+    "year-yard": ["year", "yard"],
+  };
+  const STATISTICS_DIMENSIONS = {
+    year: { label: "年份", read: orderYear },
+    yard: { label: "船厂", read: (order) => order.yard },
+    type: { label: "船型", read: (order) => order.typeCategory },
+  };
+
   const state = {
     payload: null,
     view: "orders",
@@ -38,6 +49,8 @@
     tech: "",
     quick: "all",
     statisticsYear: "",
+    statisticsBreakdown: "overview",
+    statisticsMetric: "firm",
   };
 
   const els = {};
@@ -110,6 +123,9 @@
       results: document.getElementById("results"),
       statisticsPanel: document.getElementById("statisticsPanel"),
       statisticsYearFilter: document.getElementById("statisticsYearFilter"),
+      statisticsBreakdown: document.getElementById("statisticsBreakdown"),
+      statisticsMetricField: document.getElementById("statisticsMetricField"),
+      statisticsMetric: document.getElementById("statisticsMetric"),
       statisticsTables: document.getElementById("statisticsTables"),
       emptyTemplate: document.getElementById("emptyTemplate"),
     });
@@ -134,6 +150,8 @@
     els.quickButtons.forEach((button) => {
       button.addEventListener("click", () => {
         state.quick = button.dataset.quick || "all";
+        state.yard = "";
+        els.yardFilter.value = QUICK_PRESETS[state.quick].yard || "";
         render();
       });
     });
@@ -147,6 +165,7 @@
 
     els.yardFilter.addEventListener("change", () => {
       state.yard = els.yardFilter.value;
+      state.quick = "all";
       render();
     });
 
@@ -162,6 +181,16 @@
 
     els.statisticsYearFilter.addEventListener("change", () => {
       state.statisticsYear = els.statisticsYearFilter.value;
+      render();
+    });
+
+    els.statisticsBreakdown.addEventListener("change", () => {
+      state.statisticsBreakdown = els.statisticsBreakdown.value;
+      render();
+    });
+
+    els.statisticsMetric.addEventListener("change", () => {
+      state.statisticsMetric = els.statisticsMetric.value;
       render();
     });
 
@@ -197,8 +226,15 @@
     state.yard = params.get("yard") || "";
     state.type = params.get("type") || "";
     state.tech = params.get("tech") || "";
-    state.quick = QUICK_PRESETS[params.get("quick")] ? params.get("quick") : "all";
+    const quick = params.get("quick");
+    state.quick = !state.yard && Object.hasOwn(QUICK_PRESETS, quick) ? quick : "all";
     state.statisticsYear = params.get("year") || "";
+    els.statisticsBreakdown.value = params.get("breakdown");
+    state.statisticsBreakdown = els.statisticsBreakdown.value || "overview";
+    els.statisticsBreakdown.value = state.statisticsBreakdown;
+    els.statisticsMetric.value = params.get("metric");
+    state.statisticsMetric = els.statisticsMetric.value || "firm";
+    els.statisticsMetric.value = state.statisticsMetric;
     els.searchInput.value = state.query;
   }
 
@@ -210,7 +246,13 @@
     if (state.type) params.set("type", state.type);
     if (state.tech) params.set("tech", state.tech);
     if (state.quick !== "all") params.set("quick", state.quick);
-    if (state.view === "statistics" && state.statisticsYear) params.set("year", state.statisticsYear);
+    if (state.view === "statistics") {
+      if (state.statisticsYear) params.set("year", state.statisticsYear);
+      if (state.statisticsBreakdown !== "overview") params.set("breakdown", state.statisticsBreakdown);
+      if (STATISTICS_CROSSES[state.statisticsBreakdown] && state.statisticsMetric !== "firm") {
+        params.set("metric", state.statisticsMetric);
+      }
+    }
     const next = params.toString() ? `${location.pathname}?${params}` : location.pathname;
     history.replaceState(null, "", next);
   }
@@ -257,6 +299,7 @@
           copy.total,
           copy.tech,
           copy.techTags.join(" "),
+          copy.reviewNote,
         ].join(" ")
       );
       return copy;
@@ -322,6 +365,7 @@
   function fillFilters() {
     const facets = state.payload.facets || {};
     fillSelect(els.yardFilter, sortFacet(facets.yards || []), "全部船厂", state.yard);
+    if (state.quick !== "all") els.yardFilter.value = QUICK_PRESETS[state.quick].yard || "";
     fillSelect(els.typeFilter, sortFacet(facets.types || [], TYPE_ORDER), "全部船型", state.type);
     fillSelect(els.techFilter, sortFacet(facets.techTags || []), "全部技术参数", state.tech);
     const years = [...new Set(state.payload.orders.map(orderYear).filter(Boolean))].sort((a, b) => Number(b) - Number(a));
@@ -452,22 +496,73 @@
   }
 
   function renderStatistics(orders) {
+    const cross = STATISTICS_CROSSES[state.statisticsBreakdown];
+    els.statisticsMetricField.hidden = !cross;
     if (!orders.length) {
       els.statisticsTables.replaceChildren(els.emptyTemplate.content.cloneNode(true));
       return;
     }
 
+    if (cross) {
+      els.statisticsTables.innerHTML = statisticsMatrix(orders, ...cross);
+      return;
+    }
+
     const total = { label: "合计", count: orders.length, firm: sum(orders, "firm"), option: sum(orders, "option") };
-    const byYear = groupStatistics(orders, orderYear)
-      .sort((a, b) => (Number(b.label) || 0) - (Number(a.label) || 0));
     const byFirm = (a, b) => b.firm - a.firm || localeCompare(a.label, b.label);
     const byType = groupStatistics(orders, (order) => order.typeCategory).sort(byFirm);
+    const typesTable = statisticsTable("按船型", "船型", byType, total);
+    if (state.statisticsBreakdown === "type") {
+      els.statisticsTables.innerHTML = typesTable;
+      return;
+    }
+
+    const byYear = groupStatistics(orders, orderYear)
+      .sort((a, b) => (Number(b.label) || 0) - (Number(a.label) || 0));
     const byYard = groupStatistics(orders, (order) => order.yard).sort(byFirm);
     els.statisticsTables.innerHTML = [
       statisticsTable("按年份", "年份", byYear, total),
-      statisticsTable("按船型", "船型", byType, total),
+      typesTable,
       statisticsTable("按船厂", "船厂", byYard, total),
     ].join("");
+  }
+
+  function statisticsMatrix(orders, rowKey, columnKey) {
+    const rowDimension = STATISTICS_DIMENSIONS[rowKey];
+    const columnDimension = STATISTICS_DIMENSIONS[columnKey];
+    const metric = state.statisticsMetric;
+    const rows = new Map();
+    const columnTotals = new Map();
+    let total = 0;
+    for (const order of orders) {
+      const rowLabel = rowDimension.read(order) || "未标注";
+      const columnLabel = columnDimension.read(order) || "未标注";
+      const value = metric === "count" ? 1 : Number(order[metric]) || 0;
+      if (!rows.has(rowLabel)) rows.set(rowLabel, { label: rowLabel, total: 0, cells: new Map() });
+      const row = rows.get(rowLabel);
+      row.cells.set(columnLabel, (row.cells.get(columnLabel) || 0) + value);
+      row.total += value;
+      columnTotals.set(columnLabel, (columnTotals.get(columnLabel) || 0) + value);
+      total += value;
+    }
+
+    const columns = sortFacet([...columnTotals.keys()], columnKey === "type" ? TYPE_ORDER : []);
+    const sortedRows = [...rows.values()].sort(rowKey === "year"
+      ? (a, b) => (Number(b.label) || 0) - (Number(a.label) || 0)
+      : (a, b) => b.total - a.total || localeCompare(a.label, b.label));
+    const title = `${rowDimension.label} × ${columnDimension.label} · ${els.statisticsMetric.selectedOptions[0].textContent}`;
+    const headings = [rowDimension.label, ...columns, "合计"]
+      .map((label) => `<th scope="col">${escapeHtml(label)}</th>`).join("");
+    const rowHtml = (row) => `<tr><th scope="row">${escapeHtml(row.label)}</th>${
+      columns.map((column) => `<td>${formatNumber(row.cells.get(column) || 0)}</td>`).join("")
+    }<td>${formatNumber(row.total)}</td></tr>`;
+    return `<div class="statistics-card statistics-matrix"><div class="statistics-matrix-scroll"
+      role="region" aria-label="${escapeAttr(title)}" tabindex="0"><table>
+      <caption>${escapeHtml(title)}</caption>
+      <thead><tr>${headings}</tr></thead>
+      <tbody>${sortedRows.map(rowHtml).join("")}</tbody>
+      <tfoot>${rowHtml({ label: "合计", total, cells: columnTotals })}</tfoot>
+    </table></div></div>`;
   }
 
   function statisticsTable(title, label, rows, total) {
@@ -528,6 +623,7 @@
         ["备选/追加", order.option ? formatNumber(order.option) : ""],
         ["合计艘数", formatNumber(order.total)],
         ["主要技术参数", order.tech],
+        ["核查说明", order.reviewNote],
       ],
     });
   }

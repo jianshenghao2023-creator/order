@@ -354,6 +354,7 @@ select {
 
 .statistics-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -365,16 +366,22 @@ select {
   font-size: 19px;
 }
 
-.statistics-toolbar > div {
+.statistics-filters {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.statistics-filters label {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 4px;
   color: var(--muted);
   font-size: 13px;
 }
 
-.statistics-toolbar select {
-  width: auto;
+.statistics-filters label[hidden] {
+  display: none;
 }
 
 .statistics-tables {
@@ -432,13 +439,50 @@ select {
   font-weight: 600;
 }
 
-.statistics-card tbody td:nth-child(3) {
+.statistics-card:not(.statistics-matrix) tbody td:nth-child(3) {
   color: var(--blue);
   font-weight: 750;
 }
 
 .statistics-card tbody tr:nth-child(even) {
   background: var(--bg);
+}
+
+.statistics-matrix-scroll {
+  overflow-x: auto;
+}
+
+.statistics-matrix table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.statistics-matrix th,
+.statistics-matrix td {
+  white-space: nowrap;
+}
+
+.statistics-matrix th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+  box-shadow: inset -1px 0 var(--line);
+}
+
+.statistics-matrix thead th:first-child,
+.statistics-matrix tfoot th:first-child {
+  background: var(--surface-soft);
+}
+
+.statistics-matrix tbody tr:nth-child(even) th:first-child {
+  background: var(--bg);
+}
+
+.statistics-matrix tbody td:last-child {
+  color: var(--blue);
+  font-weight: 750;
 }
 
 .card {

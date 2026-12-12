@@ -1,4 +1,4 @@
-const CACHE_NAME = "cssc-orders-statistics-v2";
+const CACHE_NAME = "cssc-orders-cross-statistics-v3";
 const STATIC_ASSETS = [
   "./",
   "styles.css",

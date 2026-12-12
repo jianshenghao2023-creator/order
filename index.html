@@ -107,11 +107,29 @@
     <section id="statisticsPanel" aria-labelledby="statisticsTitle" hidden>
       <div class="statistics-toolbar">
         <h2 id="statisticsTitle">订单统计</h2>
-        <div>
-          <label for="statisticsYearFilter">统计年份</label>
-          <select id="statisticsYearFilter">
-            <option value="">全部年份</option>
-          </select>
+        <div class="statistics-filters">
+          <label>统计年份
+            <select id="statisticsYearFilter">
+              <option value="">全部年份</option>
+            </select>
+          </label>
+          <label>统计方式
+            <select id="statisticsBreakdown">
+              <option value="overview">综合汇总</option>
+              <option value="type">按船型</option>
+              <option value="yard-type">船厂 × 船型</option>
+              <option value="year-type">年份 × 船型</option>
+              <option value="year-yard">年份 × 船厂</option>
+            </select>
+          </label>
+          <label id="statisticsMetricField" hidden>统计指标
+            <select id="statisticsMetric">
+              <option value="firm">确认艘数</option>
+              <option value="option">备选艘数</option>
+              <option value="total">含备选艘数</option>
+              <option value="count">订单批次</option>
+            </select>
+          </label>
         </div>
       </div>
       <div id="statisticsTables" class="statistics-tables"></div>
