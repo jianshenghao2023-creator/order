@@ -37,6 +37,7 @@
     type: "",
     tech: "",
     quick: "all",
+    statisticsYear: "",
   };
 
   const els = {};
@@ -103,9 +104,13 @@
       typeFilter: document.getElementById("typeFilter"),
       techFilter: document.getElementById("techFilter"),
       segmentButtons: [...document.querySelectorAll("[data-view]")],
+      resultHead: document.getElementById("resultHead"),
       resultCount: document.getElementById("resultCount"),
       versionLine: document.getElementById("versionLine"),
       results: document.getElementById("results"),
+      statisticsPanel: document.getElementById("statisticsPanel"),
+      statisticsYearFilter: document.getElementById("statisticsYearFilter"),
+      statisticsTables: document.getElementById("statisticsTables"),
       emptyTemplate: document.getElementById("emptyTemplate"),
     });
   }
@@ -155,6 +160,11 @@
       render();
     });
 
+    els.statisticsYearFilter.addEventListener("change", () => {
+      state.statisticsYear = els.statisticsYearFilter.value;
+      render();
+    });
+
     els.dataFileInput.addEventListener("change", async () => {
       const [file] = els.dataFileInput.files;
       if (!file) return;
@@ -182,11 +192,13 @@
   function loadStateFromUrl() {
     const params = new URLSearchParams(window.location.search);
     state.query = params.get("q") || "";
-    state.view = ["orders", "yards", "types"].includes(params.get("view")) ? params.get("view") : "orders";
+    const view = params.get("view");
+    state.view = els.segmentButtons.some((button) => button.dataset.view === view) ? view : "orders";
     state.yard = params.get("yard") || "";
     state.type = params.get("type") || "";
     state.tech = params.get("tech") || "";
     state.quick = QUICK_PRESETS[params.get("quick")] ? params.get("quick") : "all";
+    state.statisticsYear = params.get("year") || "";
     els.searchInput.value = state.query;
   }
 
@@ -198,6 +210,7 @@
     if (state.type) params.set("type", state.type);
     if (state.tech) params.set("tech", state.tech);
     if (state.quick !== "all") params.set("quick", state.quick);
+    if (state.view === "statistics" && state.statisticsYear) params.set("year", state.statisticsYear);
     const next = params.toString() ? `${location.pathname}?${params}` : location.pathname;
     history.replaceState(null, "", next);
   }
@@ -311,6 +324,9 @@
     fillSelect(els.yardFilter, sortFacet(facets.yards || []), "全部船厂", state.yard);
     fillSelect(els.typeFilter, sortFacet(facets.types || [], TYPE_ORDER), "全部船型", state.type);
     fillSelect(els.techFilter, sortFacet(facets.techTags || []), "全部技术参数", state.tech);
+    const years = [...new Set(state.payload.orders.map(orderYear).filter(Boolean))].sort((a, b) => Number(b) - Number(a));
+    fillSelect(els.statisticsYearFilter, years, "全部年份", state.statisticsYear);
+    state.statisticsYear = els.statisticsYearFilter.value;
   }
 
   function fillSelect(select, values, label, currentValue) {
@@ -333,12 +349,20 @@
 
   function render() {
     if (!state.payload) return;
-    const items = getCurrentItems();
-    const filtered = items.filter((item) => matchesFilters(item));
+    const showingStatistics = state.view === "statistics";
+    const tokens = tokenize(state.query);
+    const filtered = getCurrentItems().filter((item) => matchesFilters(item, tokens));
+    const visible = showingStatistics && state.statisticsYear
+      ? filtered.filter((order) => orderYear(order) === state.statisticsYear)
+      : filtered;
     updateTabs();
     updateQuickButtons();
-    updateSummary(filtered);
-    renderResults(filtered);
+    updateSummary(visible);
+    els.resultHead.hidden = showingStatistics;
+    els.results.hidden = showingStatistics;
+    els.statisticsPanel.hidden = !showingStatistics;
+    if (showingStatistics) renderStatistics(visible);
+    else renderResults(visible);
     updateUrl();
   }
 
@@ -348,7 +372,7 @@
     return state.payload.orders;
   }
 
-  function matchesFilters(item) {
+  function matchesFilters(item, tokens) {
     const quick = QUICK_PRESETS[state.quick] || {};
     const tags = Array.isArray(item.techTags) ? item.techTags : item._tags || [];
     const types = item.typeCategory ? [item.typeCategory] : item._types || [];
@@ -359,7 +383,6 @@
     if (state.tech && !tags.includes(state.tech)) return false;
     if (quick.yard && !yards.includes(quick.yard)) return false;
 
-    const tokens = tokenize(state.query);
     return tokens.every((token) => item._haystack.includes(token));
   }
 
@@ -379,7 +402,7 @@
 
   function updateSummary(items) {
     const totalVessels = sum(items, "total");
-    if (state.view === "orders") {
+    if (state.view === "orders" || state.view === "statistics") {
       els.statOrders.textContent = formatNumber(items.length);
       els.statVessels.textContent = formatNumber(totalVessels);
       els.statYards.textContent = formatNumber(new Set(items.map((item) => item.yard).filter(Boolean)).size);
@@ -408,6 +431,57 @@
     els.statVesselsLabel.textContent = "合计艘数";
     els.statYardsLabel.textContent = "订单项";
     els.resultCount.textContent = `${formatNumber(items.length)} 类船型`;
+  }
+
+  function orderYear(order) {
+    const year = String(order.year || "").trim();
+    return /^\d{4}$/.test(year) ? year : String(order.date || "").match(/^\d{4}\b/)?.[0] || "";
+  }
+
+  function groupStatistics(orders, groupBy) {
+    const groups = new Map();
+    for (const order of orders) {
+      const label = groupBy(order) || "未标注";
+      if (!groups.has(label)) groups.set(label, { label, count: 0, firm: 0, option: 0 });
+      const row = groups.get(label);
+      row.count++;
+      row.firm += Number(order.firm) || 0;
+      row.option += Number(order.option) || 0;
+    }
+    return [...groups.values()];
+  }
+
+  function renderStatistics(orders) {
+    if (!orders.length) {
+      els.statisticsTables.replaceChildren(els.emptyTemplate.content.cloneNode(true));
+      return;
+    }
+
+    const total = { label: "合计", count: orders.length, firm: sum(orders, "firm"), option: sum(orders, "option") };
+    const byYear = groupStatistics(orders, orderYear)
+      .sort((a, b) => (Number(b.label) || 0) - (Number(a.label) || 0));
+    const byFirm = (a, b) => b.firm - a.firm || localeCompare(a.label, b.label);
+    const byType = groupStatistics(orders, (order) => order.typeCategory).sort(byFirm);
+    const byYard = groupStatistics(orders, (order) => order.yard).sort(byFirm);
+    els.statisticsTables.innerHTML = [
+      statisticsTable("按年份", "年份", byYear, total),
+      statisticsTable("按船型", "船型", byType, total),
+      statisticsTable("按船厂", "船厂", byYard, total),
+    ].join("");
+  }
+
+  function statisticsTable(title, label, rows, total) {
+    const rowHtml = (row) => `<tr><th scope="row">${escapeHtml(row.label)}</th>${
+      [row.count, row.firm, row.option, row.firm + row.option]
+        .map((value) => `<td>${formatNumber(value)}</td>`).join("")
+    }</tr>`;
+    return `<div class="statistics-card"><table>
+      <caption>${escapeHtml(title)}</caption>
+      <thead><tr>${[label, "订单批次", "确认艘数", "备选艘数", "含备选艘数"]
+        .map((heading) => `<th scope="col">${escapeHtml(heading)}</th>`).join("")}</tr></thead>
+      <tbody>${rows.map(rowHtml).join("")}</tbody>
+      <tfoot>${rowHtml(total)}</tfoot>
+    </table></div>`;
   }
 
   function renderResults(items) {

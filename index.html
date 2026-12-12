@@ -82,6 +82,7 @@
         <button class="segment active" type="button" data-view="orders" role="tab" aria-selected="true">订单</button>
         <button class="segment" type="button" data-view="yards" role="tab" aria-selected="false">单厂</button>
         <button class="segment" type="button" data-view="types" role="tab" aria-selected="false">船型</button>
+        <button class="segment" type="button" data-view="statistics" role="tab" aria-selected="false" aria-controls="statisticsPanel">统计</button>
       </div>
       <div class="filters">
         <select id="yardFilter" aria-label="船厂筛选">
@@ -96,12 +97,25 @@
       </div>
     </nav>
 
-    <section class="result-head">
+    <section class="result-head" id="resultHead">
       <strong id="resultCount">0 条</strong>
       <span id="versionLine"></span>
     </section>
 
     <section id="results" class="results" aria-live="polite"></section>
+
+    <section id="statisticsPanel" aria-labelledby="statisticsTitle" hidden>
+      <div class="statistics-toolbar">
+        <h2 id="statisticsTitle">订单统计</h2>
+        <div>
+          <label for="statisticsYearFilter">统计年份</label>
+          <select id="statisticsYearFilter">
+            <option value="">全部年份</option>
+          </select>
+        </div>
+      </div>
+      <div id="statisticsTables" class="statistics-tables"></div>
+    </section>
   </main>
 
   <template id="emptyTemplate">
